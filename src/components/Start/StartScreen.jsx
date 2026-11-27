@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { setSession } from '../../utils/storage';
 import { config } from '../../config';
@@ -9,6 +9,11 @@ function StartScreen({ onLogin }) {
   const [studentId, setStudentId] = useState('');
   const [name, setName] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
+
+  // Clear any existing teacher authentication session on start screen
+  useEffect(() => {
+    sessionStorage.removeItem('teacher_auth');
+  }, []);
 
   const handleStudentIdChange = (e) => {
     // Only allow numbers and max 4 digits

@@ -18,9 +18,7 @@ const TEACHER_PIN = '8688'
 
 export default function TeacherDashboard() {
   const navigate = useNavigate()
-  const [isAuthenticated, setIsAuthenticated] = useState(
-    sessionStorage.getItem('teacher_auth') === TEACHER_PIN
-  )
+  const [isAuthenticated, setIsAuthenticated] = useState(false)
   const [pinInput, setPinInput] = useState('')
   const [pinError, setPinError] = useState('')
 
@@ -101,7 +99,7 @@ export default function TeacherDashboard() {
       setIsAuthenticated(true)
       setPinError('')
     } else {
-      setPinError('비밀번호가 올바르지 않습니다. (비밀번호: 8688)')
+      setPinError('비밀번호가 올바르지 않습니다. 다시 입력해 주세요.')
       setPinInput('')
     }
   }
@@ -320,7 +318,7 @@ export default function TeacherDashboard() {
               type="password"
               inputMode="numeric"
               maxLength={8}
-              placeholder="비밀번호 입력 (8688)"
+              placeholder="비밀번호 4자리 입력"
               value={pinInput}
               onChange={(e) => setPinInput(e.target.value)}
               className="form-input auth-pin-input"

@@ -4,7 +4,7 @@
 
 export const config = {
   // 앱 배포 확인용 버전
-  appVersion: 'v09',
+  appVersion: 'v10',
 
   // Supabase 클라우드 데이터베이스 설정 (진행 결과 실시간 저장 및 교사 대시보드 조회)
   supabaseUrl:

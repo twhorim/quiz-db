@@ -239,14 +239,7 @@ export default function FinalAssessment() {
             onPaste={handleEssayPaste}
             rows={6}
           />
-          <div className="essay-char-count">
-            적힌 글자 수: <strong>{essayText.length}</strong>자 | 직접 입력: <strong>{Math.max(0, essayText.length - Math.min(essayText.length, essayMetrics.pastedChars))}</strong>자 | 타수: <strong>{Math.max(essayMetrics.keystrokes, Math.max(0, essayText.length - Math.min(essayText.length, essayMetrics.pastedChars)))}</strong>타
-            {essayMetrics.pasteCount > 0 && (
-              <span className="text-error font-bold" style={{ marginLeft: '10px' }}>
-                ⚠️ 붙여넣기 {Math.min(essayText.length, essayMetrics.pastedChars)}자 감지
-              </span>
-            )}
-          </div>
+          <div className="essay-char-count">현재 작성 글자 수: <strong>{essayText.length}</strong>자 (최소 5자 이상)</div>
         </div>
 
         <div className="essay-actions">

@@ -205,33 +205,19 @@ export default function EssayScreen() {
           <textarea
             className="essay-input-area"
             rows={7}
-            placeholder="여기에 서술형 답변을 직접 타이핑하여 논리적이고 자세하게 작성해 주세요. (최소 10자 이상)"
+            placeholder="여기에 서술형 답변을 논리적이고 자세하게 작성해 주세요. (최소 10자 이상)"
             value={answers[activeTab]}
             onChange={(e) => handleAnswerChange(e.target.value)}
             onKeyDown={handleKeyDown}
             onPaste={handlePaste}
           />
           <div className="textarea-footer">
-            <div className="char-count-group">
-              <span className="char-count">
-                적힌 글자 수: <strong>{answers[activeTab].length}</strong>자
-              </span>
-              <span className="typing-stat-pill">
-                ⌨️ 직접 입력: <strong>{getCompiledMetrics(activeTab).typedChars}</strong>자
-              </span>
-              <span className="typing-stat-pill">
-                ⚡ 타수: <strong>{getCompiledMetrics(activeTab).keystrokes}</strong>회
-              </span>
-              {getCompiledMetrics(activeTab).isPasted && (
-                <span className="paste-warning-tag animate-fade-in">
-                  📋 붙여넣기 {getCompiledMetrics(activeTab).pastedChars}자 감지
-                </span>
+            <span className="char-count">
+              현재 작성 글자 수: <strong>{answers[activeTab].length}</strong>자
+              {answers[activeTab].trim().length < 10 && (
+                <span className="char-warning"> (최소 10자 이상 작성 필요)</span>
               )}
-            </div>
-
-            {answers[activeTab].trim().length < 10 && (
-              <span className="char-warning"> (최소 10자 이상 입력 필요)</span>
-            )}
+            </span>
           </div>
         </div>
 
