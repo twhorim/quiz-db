@@ -173,6 +173,11 @@ export function seedSampleData() {
           2: { totalChars: 135, typedChars: 135, keystrokes: 280, pasteCount: 0, pastedChars: 0, isPasted: false, pasteRatio: 0 },
           3: { totalChars: 172, typedChars: 172, keystrokes: 365, pasteCount: 0, pastedChars: 0, isPasted: false, pasteRatio: 0 },
         },
+        aiFeedback: {
+          1: { scoreLevel: '탁월', scoreStars: 5, badgeColor: 'green', praise: '자판기 이용 단계를 금액 투입, 재고 확인, 반환 단계로 정확하고 명확하게 분해했습니다!', improvement: '거스름돈 부족 시 안내 메시지 출력 같은 예외 처리까지 추가해 보세요.', summary: '절차적 문제 분해 능력이 매우 훌륭합니다.' },
+          2: { scoreLevel: '탁월', scoreStars: 5, badgeColor: 'green', praise: '신호등 동작에서 순차, 선택, 반복 구조를 아주 명확하게 구분하여 서술했습니다.', improvement: '보행자 대기 시간이 길어질 때의 조건식을 추가하면 더 완성도가 높아집니다.', summary: '제어 구조의 핵심 개념을 완벽히 이해했습니다.' },
+          3: { scoreLevel: '탁월', scoreStars: 5, badgeColor: 'green', praise: '변수(단일 기억)와 리스트(다중 데이터 묶음)의 장단점을 30명 점수 처리 사례로 훌륭하게 논증했습니다!', improvement: '반복문과 리스트를 함께 결합할 때의 코드 절약 효과도 강조해 보세요.', summary: '자료 구조의 차이를 완벽히 파악하고 있습니다.' },
+        },
         completedAt: new Date().toISOString(),
       },
     },
@@ -197,6 +202,11 @@ export function seedSampleData() {
           1: { totalChars: 110, typedChars: 110, keystrokes: 230, pasteCount: 0, pastedChars: 0, isPasted: false, pasteRatio: 0 },
           2: { totalChars: 118, typedChars: 18, keystrokes: 35, pasteCount: 1, pastedChars: 100, isPasted: true, pasteRatio: 85 },
           3: { totalChars: 95, typedChars: 95, keystrokes: 195, pasteCount: 0, pastedChars: 0, isPasted: false, pasteRatio: 0 },
+        },
+        aiFeedback: {
+          1: { scoreLevel: '우수', scoreStars: 4, badgeColor: 'green', praise: '도서관 책 찾기 단계를 논리적인 3단계로 잘 분해했습니다.', improvement: '검색 결과가 없을 때의 처리 단계를 한 단계 더 추가해 보세요.', summary: '체계적인 문제 해결 절차를 갖추고 있습니다.' },
+          2: { scoreLevel: '우수', scoreStars: 4, badgeColor: 'green', praise: '자동문의 센서 감지와 대기 동작을 제어 구조로 잘 분석했습니다.', improvement: '문이 열리고 닫히는 시간 제어 조건을 조금 더 구체적으로 적어보세요.', summary: '제어 구조의 특성을 잘 파악했습니다.' },
+          3: { scoreLevel: '우수', scoreStars: 4, badgeColor: 'green', praise: '게임 레벨과 아이템 목록의 예를 들어 변수와 리스트를 알맞게 연결했습니다.', improvement: '왜 아이템에 변수를 쓰면 비효율적인지 이유를 보충해 보세요.', summary: '알맞은 자료 구조를 잘 선택했습니다.' },
         },
         completedAt: new Date().toISOString(),
       },

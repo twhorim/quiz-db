@@ -338,6 +338,27 @@
   color: var(--color-text);
 }
 
+.essay-teacher-ai-card {
+  background: #FDFBFE;
+  border: 1px solid #C4B5FD;
+  border-radius: 6px;
+  padding: 8px 12px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.ai-teacher-title {
+  color: #6D28D9;
+  margin-bottom: 4px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ai-teacher-content {
+  color: var(--color-text);
+}
+
 .essay-full-text {
   background: white;
   padding: 10px 14px;

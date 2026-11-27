@@ -4,7 +4,12 @@
 
 export const config = {
   // 앱 배포 확인용 버전
-  appVersion: 'v10',
+  appVersion: 'v11',
+
+  // Google Gemini API Key (선택 사항: 미설정 시 내장 교육 AI 엔진 작동)
+  geminiApiKey:
+    import.meta.env.VITE_GEMINI_API_KEY ||
+    '',
 
   // Supabase 클라우드 데이터베이스 설정 (진행 결과 실시간 저장 및 교사 대시보드 조회)
   supabaseUrl:

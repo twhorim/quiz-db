@@ -11,6 +11,7 @@ import {
   getSupabaseCredentials,
   isSupabaseConfigured
 } from '../../utils/supabaseClient'
+import { getGeminiApiKey } from '../../utils/aiFeedbackService'
 import { config } from '../../config'
 import './TeacherDashboard.css'
 
@@ -28,10 +29,11 @@ export default function TeacherDashboard() {
   const [selectedStudent, setSelectedStudent] = useState(null)
   const [syncStatus, setSyncStatus] = useState(null)
 
-  // Supabase Settings Modal State
+  // Supabase & AI Settings Modal State
   const [showSupabaseModal, setShowSupabaseModal] = useState(false)
   const [supabaseUrlInput, setSupabaseUrlInput] = useState(getSupabaseCredentials().url)
   const [supabaseKeyInput, setSupabaseKeyInput] = useState(getSupabaseCredentials().key)
+  const [geminiKeyInput, setGeminiKeyInput] = useState(getGeminiApiKey())
   const [supabaseTestMsg, setSupabaseTestMsg] = useState(null)
   const [isTestingSupabase, setIsTestingSupabase] = useState(false)
   const [copiedSql, setCopiedSql] = useState(false)
@@ -123,11 +125,12 @@ export default function TeacherDashboard() {
     }
   }
 
-  // Supabase Modal actions
+  // Supabase & AI Settings Modal actions
   const handleSaveSupabaseConfig = () => {
     localStorage.setItem('teacher_supabase_url', supabaseUrlInput.trim())
     localStorage.setItem('teacher_supabase_key', supabaseKeyInput.trim())
-    alert('Supabase 클라우드 설정이 저장되었습니다! 데이터를 다시 로드합니다.')
+    localStorage.setItem('teacher_gemini_api_key', geminiKeyInput.trim())
+    alert('Supabase 및 AI 설정이 저장되었습니다! 데이터를 다시 로드합니다.')
     loadData()
   }
 
@@ -690,6 +693,19 @@ export default function TeacherDashboard() {
                           <div className="essay-item-body mt-xs">
                             {ansText || '(미작성)'}
                           </div>
+
+                          {/* AI Feedback for Teacher */}
+                          {selectedStudent.essayAssignments.aiFeedback?.[item.id] && (
+                            <div className="essay-teacher-ai-card mt-xs">
+                              <div className="ai-teacher-title font-bold">
+                                🤖 AI 튜터 채점 결과: <span className="badge badge-accent">{selectedStudent.essayAssignments.aiFeedback[item.id].scoreLevel}</span> ({'⭐'.repeat(selectedStudent.essayAssignments.aiFeedback[item.id].scoreStars || 4)})
+                              </div>
+                              <div className="ai-teacher-content">
+                                <p className="text-success"><strong>👏 칭찬:</strong> {selectedStudent.essayAssignments.aiFeedback[item.id].praise}</p>
+                                <p className="text-primary mt-xxs"><strong>💡 조언:</strong> {selectedStudent.essayAssignments.aiFeedback[item.id].improvement}</p>
+                              </div>
+                            </div>
+                          )}
                         </div>
                       )
                     })}
@@ -794,6 +810,20 @@ export default function TeacherDashboard() {
                 />
               </div>
 
+              <div className="form-group mt-sm">
+                <label className="font-bold">3. Google Gemini API Key (선택 사항)</label>
+                <input
+                  type="password"
+                  className="form-input"
+                  placeholder="AIzaSy... (미입력 시에도 내장 교육과정 AI 루브릭 엔진으로 즉시 자동 채점)"
+                  value={geminiKeyInput}
+                  onChange={(e) => setGeminiKeyInput(e.target.value)}
+                />
+                <span className="text-muted" style={{ fontSize: '12px' }}>
+                  💡 Google Gemini API 키를 입력하시면 초정밀 맞춤형 AI 첨삭 피드백이 제공됩니다. (미입력 시 내장 교육 AI 엔진 작동)
+                </span>
+              </div>
+
               {supabaseTestMsg && (
                 <div className={`supabase-test-feedback animate-fade-in mt-sm ${supabaseTestMsg.success ? 'feedback-success' : 'feedback-error'}`}>
                   {supabaseTestMsg.message}
@@ -802,7 +832,7 @@ export default function TeacherDashboard() {
 
               <div className="sql-guide-box mt-md">
                 <div className="sql-guide-header">
-                  <span className="font-bold">3. Supabase 테이블 생성 SQL</span>
+                  <span className="font-bold">4. Supabase 테이블 생성 SQL</span>
                   <button className="btn btn-sm btn-outline" onClick={handleCopySql}>
                     {copiedSql ? '✅ 복사 완료!' : '📋 SQL 복사하기'}
                   </button>

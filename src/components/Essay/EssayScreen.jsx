@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { essayQuestions } from '../../data/essayQuestions'
 import { saveEssayAssignments, getStudentData, getSession } from '../../utils/storage'
 import { sendToGoogleSheet } from '../../utils/sheetService'
+import { getAiFeedbackForEssay } from '../../utils/aiFeedbackService'
 import './EssayScreen.css'
 
 export default function EssayScreen() {
@@ -13,6 +14,7 @@ export default function EssayScreen() {
   // Initial answers from storage if previously saved
   const initialSaved = studentData.essayAssignments || {}
   const initialMetrics = initialSaved.metrics || {}
+  const initialAiFeedback = initialSaved.aiFeedback || {}
 
   const [activeTab, setActiveTab] = useState(1) // 1, 2, 3
   const [answers, setAnswers] = useState({
@@ -25,6 +27,8 @@ export default function EssayScreen() {
     2: initialMetrics[2] || { keystrokes: 0, pasteCount: 0, pastedChars: 0 },
     3: initialMetrics[3] || { keystrokes: 0, pasteCount: 0, pastedChars: 0 },
   })
+  const [aiFeedback, setAiFeedback] = useState(initialAiFeedback)
+  const [isEvaluatingAi, setIsEvaluatingAi] = useState(false)
   const [isSubmitted, setIsSubmitted] = useState(Boolean(initialSaved.completedAt))
   const [showSample, setShowSample] = useState(Boolean(initialSaved.completedAt))
 
@@ -112,18 +116,35 @@ export default function EssayScreen() {
       return
     }
 
+    setIsEvaluatingAi(true)
+
     const compiledMetrics = {
       1: getCompiledMetrics(1),
       2: getCompiledMetrics(2),
       3: getCompiledMetrics(3),
     }
 
-    // 1. Save to local storage (auto syncs to Supabase)
+    // Generate AI Feedback for all 3 questions
+    const q1Data = essayQuestions.find((q) => q.id === 1)
+    const q2Data = essayQuestions.find((q) => q.id === 2)
+    const q3Data = essayQuestions.find((q) => q.id === 3)
+
+    const [fb1, fb2, fb3] = await Promise.all([
+      getAiFeedbackForEssay(1, q1Data, answers[1]),
+      getAiFeedbackForEssay(2, q2Data, answers[2]),
+      getAiFeedbackForEssay(3, q3Data, answers[3]),
+    ])
+
+    const feedbackMap = { 1: fb1, 2: fb2, 3: fb3 }
+    setAiFeedback(feedbackMap)
+
+    // 1. Save to local storage (auto syncs to Supabase including AI feedback)
     saveEssayAssignments({
       1: answers[1],
       2: answers[2],
       3: answers[3],
       metrics: compiledMetrics,
+      aiFeedback: feedbackMap,
     })
 
     // 2. Background sync to Google Sheet (for secondary backup)
@@ -136,9 +157,11 @@ export default function EssayScreen() {
         essay2: answers[2],
         essay3: answers[3],
         metrics: JSON.stringify(compiledMetrics),
+        aiFeedback: JSON.stringify(feedbackMap),
       })
     }
 
+    setIsEvaluatingAi(false)
     setIsSubmitted(true)
     setShowSample(true)
   }
@@ -221,11 +244,62 @@ export default function EssayScreen() {
           </div>
         </div>
 
+        {/* AI Evaluating Loading Card */}
+        {isEvaluatingAi && (
+          <div className="ai-evaluating-card card animate-scale-in">
+            <div className="ai-loading-header">
+              <span className="ai-pulse-robot animate-bounce">🤖</span>
+              <div className="ai-loading-text-group">
+                <h3 className="ai-loading-title">AI 알고리즘 튜터가 답변을 정밀 분석하고 있어요...</h3>
+                <p className="ai-loading-desc">
+                  컴퓨팅 사고력과 교육과정 성취기준에 맞추어 맞춤 칭찬과 보완 피드백을 작성 중입니다.
+                </p>
+              </div>
+            </div>
+            <div className="ai-progress-track">
+              <div className="ai-progress-bar-active"></div>
+            </div>
+          </div>
+        )}
+
+        {/* AI Feedback Report (Revealed upon submit) */}
+        {!isEvaluatingAi && showSample && aiFeedback && aiFeedback[activeTab] && (
+          <div className="ai-feedback-report card animate-fade-in">
+            <div className="ai-report-header">
+              <div className="ai-badge-group">
+                <span className="badge badge-accent font-bold">🤖 AI 튜터 맞춤 피드백</span>
+                <span className={`badge ${aiFeedback[activeTab].badgeColor === 'green' ? 'badge-success' : 'badge-warning'} font-bold`}>
+                  {aiFeedback[activeTab].scoreLevel} ({'⭐'.repeat(aiFeedback[activeTab].scoreStars || 4)})
+                </span>
+              </div>
+              <span className="ai-source-tag">
+                {aiFeedback[activeTab].source === 'gemini' ? '✨ Gemini AI 분석' : '🧠 정보과 교육과정 AI 채점'}
+              </span>
+            </div>
+
+            <div className="ai-feedback-grid">
+              <div className="ai-feedback-box praise-box">
+                <div className="box-title font-bold text-success">👏 잘한 점 (칭찬과 격려)</div>
+                <p className="box-desc">{aiFeedback[activeTab].praise}</p>
+              </div>
+
+              <div className="ai-feedback-box improve-box">
+                <div className="box-title font-bold text-primary">💡 한 단계 더 성장하기 위한 조언</div>
+                <p className="box-desc">{aiFeedback[activeTab].improvement}</p>
+              </div>
+            </div>
+
+            <div className="ai-summary-bar">
+              <span className="font-bold">📝 튜터의 총평:</span> {aiFeedback[activeTab].summary}
+            </div>
+          </div>
+        )}
+
         {/* Sample Answer Box (Revealed upon submit or toggle) */}
-        {showSample && (
+        {!isEvaluatingAi && showSample && (
           <div className="sample-answer-box animate-fade-in">
             <div className="sample-header">
-              <span className="sample-badge">💡 모범 예시 답안 및 채점 기준</span>
+              <span className="sample-badge">💡 교과서 모범 예시 답안 및 채점 기준</span>
             </div>
             <div className="sample-content">
               {currentQ.sampleAnswer.split('\n').map((line, idx) => (

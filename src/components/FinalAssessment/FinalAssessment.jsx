@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { finalQuiz } from '../../data/quizzes'
 import { saveFinalResult, getStudentData, getSession } from '../../utils/storage'
 import { sendToGoogleSheet } from '../../utils/sheetService'
+import { getAiFeedbackForFinalEssay } from '../../utils/aiFeedbackService'
 import MultipleChoice from '../Quiz/MultipleChoice'
 import OXQuestion from '../Quiz/OXQuestion'
 import ShortAnswer from '../Quiz/ShortAnswer'
@@ -24,6 +25,8 @@ export default function FinalAssessment() {
     pasteCount: 0,
     pastedChars: 0,
   })
+  const [finalAiFeedback, setFinalAiFeedback] = useState(null)
+  const [isAiEvaluating, setIsAiEvaluating] = useState(false)
   const [showResult, setShowResult] = useState(false)
 
   // Keystroke & Paste tracking for Final Assessment Essay
@@ -89,7 +92,9 @@ export default function FinalAssessment() {
     }
   }
 
-  const handleEssaySubmit = () => {
+  const handleEssaySubmit = async () => {
+    setIsAiEvaluating(true)
+
     const correctCount = answers.filter(Boolean).length
     const scorePercent = Math.round((correctCount / objectiveQuestions.length) * 100)
 
@@ -107,6 +112,10 @@ export default function FinalAssessment() {
       isPasted,
     }
 
+    // AI Feedback for final essay
+    const fb = await getAiFeedbackForFinalEssay(essayText)
+    setFinalAiFeedback(fb)
+
     // 1. Save to local storage (auto syncs to Supabase)
     saveFinalResult({
       score: scorePercent,
@@ -114,6 +123,7 @@ export default function FinalAssessment() {
       totalCount: objectiveQuestions.length,
       essayAnswer: essayText,
       essayMetrics: metricsData,
+      aiFeedback: fb,
       answers,
     })
 
@@ -126,9 +136,11 @@ export default function FinalAssessment() {
         name: session.name,
         score: scorePercent,
         essayAnswer: essayText,
+        aiFeedback: JSON.stringify(fb),
       })
     }
 
+    setIsAiEvaluating(false)
     setShowResult(true)
   }
 
@@ -192,7 +204,37 @@ export default function FinalAssessment() {
         <div className="essay-review-box">
           <h3 className="review-heading">✍️ 나의 서술형 답변</h3>
           <p className="essay-student-response">{essayText || '(작성된 답변 없음)'}</p>
-          <div className="essay-model-answer">
+
+          {/* AI Feedback Card */}
+          {finalAiFeedback && (
+            <div className="ai-feedback-report card animate-fade-in mt-sm">
+              <div className="ai-report-header">
+                <div className="ai-badge-group">
+                  <span className="badge badge-accent font-bold">🤖 AI 튜터 서술형 평가</span>
+                  <span className={`badge ${finalAiFeedback.badgeColor === 'green' ? 'badge-success' : 'badge-warning'} font-bold`}>
+                    {finalAiFeedback.scoreLevel} ({'⭐'.repeat(finalAiFeedback.scoreStars || 4)})
+                  </span>
+                </div>
+              </div>
+
+              <div className="ai-feedback-grid mt-xs">
+                <div className="ai-feedback-box praise-box">
+                  <div className="box-title font-bold text-success">👏 잘한 점 (칭찬)</div>
+                  <p className="box-desc">{finalAiFeedback.praise}</p>
+                </div>
+                <div className="ai-feedback-box improve-box">
+                  <div className="box-title font-bold text-primary">💡 보완하면 좋은 점</div>
+                  <p className="box-desc">{finalAiFeedback.improvement}</p>
+                </div>
+              </div>
+
+              <div className="ai-summary-bar mt-xs">
+                <span className="font-bold">📝 총평:</span> {finalAiFeedback.summary}
+              </div>
+            </div>
+          )}
+
+          <div className="essay-model-answer mt-sm">
             <strong>모범 예시 답안:</strong> {essayQuestion?.sampleAnswer}
             <br />
             <strong>채점 기준:</strong> {essayQuestion?.explanation}
@@ -246,9 +288,9 @@ export default function FinalAssessment() {
           <button
             className="btn btn-primary btn-lg w-full"
             onClick={handleEssaySubmit}
-            disabled={essayText.trim().length < 5}
+            disabled={essayText.trim().length < 5 || isAiEvaluating}
           >
-            서술형 답변 제출하고 최종 결과 보기 ➔
+            {isAiEvaluating ? '🤖 AI 튜터가 답변을 채점하고 피드백을 작성 중입니다...' : '서술형 답변 제출하고 최종 결과 보기 ➔'}
           </button>
         </div>
       </div>
