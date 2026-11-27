@@ -5,7 +5,7 @@ import { config } from '../config'
  * Returns effective Supabase URL and Key (prioritizing custom teacher input in localStorage, then config/env)
  */
 export function getSupabaseCredentials() {
-  const url =
+  let url =
     localStorage.getItem('teacher_supabase_url') ||
     config.supabaseUrl ||
     ''
@@ -15,7 +15,17 @@ export function getSupabaseCredentials() {
     config.supabaseAnonKey ||
     ''
 
-  return { url: url.trim(), key: key.trim() }
+  url = url.trim()
+  if (url.endsWith('/rest/v1/')) {
+    url = url.replace(/\/rest\/v1\/?$/, '')
+  } else if (url.endsWith('/rest/v1')) {
+    url = url.replace(/\/rest\/v1$/, '')
+  }
+  if (url.endsWith('/')) {
+    url = url.slice(0, -1)
+  }
+
+  return { url, key: key.trim() }
 }
 
 /**
