@@ -172,7 +172,36 @@
 
 .textarea-footer {
   display: flex;
-  justify-content: flex-end;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.char-count-group {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.typing-stat-pill {
+  font-size: 13px;
+  background: #F1F5F9;
+  color: #475569;
+  padding: 3px 8px;
+  border-radius: 4px;
+  border: 1px solid #CBD5E1;
+}
+
+.paste-warning-tag {
+  font-size: 12px;
+  font-weight: 700;
+  background: #FEF2F2;
+  color: #DC2626;
+  border: 1px solid #FCA5A5;
+  padding: 3px 8px;
+  border-radius: 4px;
 }
 
 .char-count {
@@ -183,6 +212,7 @@
 .char-warning {
   color: var(--color-error);
   font-weight: 600;
+  font-size: 13px;
 }
 
 /* Sample Answer */

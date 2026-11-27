@@ -12,11 +12,18 @@ export default function EssayScreen() {
 
   // Initial answers from storage if previously saved
   const initialSaved = studentData.essayAssignments || {}
+  const initialMetrics = initialSaved.metrics || {}
+
   const [activeTab, setActiveTab] = useState(1) // 1, 2, 3
   const [answers, setAnswers] = useState({
     1: initialSaved[1] || '',
     2: initialSaved[2] || '',
     3: initialSaved[3] || '',
+  })
+  const [metrics, setMetrics] = useState({
+    1: initialMetrics[1] || { keystrokes: 0, pasteCount: 0, pastedChars: 0 },
+    2: initialMetrics[2] || { keystrokes: 0, pasteCount: 0, pastedChars: 0 },
+    3: initialMetrics[3] || { keystrokes: 0, pasteCount: 0, pastedChars: 0 },
   })
   const [isSubmitted, setIsSubmitted] = useState(Boolean(initialSaved.completedAt))
   const [showSample, setShowSample] = useState(Boolean(initialSaved.completedAt))
@@ -25,6 +32,61 @@ export default function EssayScreen() {
 
   const handleAnswerChange = (val) => {
     setAnswers((prev) => ({ ...prev, [activeTab]: val }))
+  }
+
+  // Keystroke / Typing tracking
+  const handleKeyDown = (e) => {
+    const nonTyping = [
+      'Shift', 'Control', 'Alt', 'Meta', 'CapsLock',
+      'Tab', 'Escape', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'
+    ]
+    if (!nonTyping.includes(e.key)) {
+      setMetrics((prev) => ({
+        ...prev,
+        [activeTab]: {
+          ...prev[activeTab],
+          keystrokes: (prev[activeTab]?.keystrokes || 0) + 1,
+        },
+      }))
+    }
+  }
+
+  // Paste tracking
+  const handlePaste = (e) => {
+    const pasted = e.clipboardData?.getData('text') || ''
+    const pLen = pasted.length
+    if (pLen > 0) {
+      setMetrics((prev) => ({
+        ...prev,
+        [activeTab]: {
+          ...prev[activeTab],
+          pasteCount: (prev[activeTab]?.pasteCount || 0) + 1,
+          pastedChars: (prev[activeTab]?.pastedChars || 0) + pLen,
+        },
+      }))
+    }
+  }
+
+  const getCompiledMetrics = (qId) => {
+    const text = answers[qId] || ''
+    const m = metrics[qId] || { keystrokes: 0, pasteCount: 0, pastedChars: 0 }
+    const totalChars = text.length
+    const effectivePastedChars = Math.min(totalChars, m.pastedChars || 0)
+    const typedChars = Math.max(0, totalChars - effectivePastedChars)
+    const keystrokes = Math.max(m.keystrokes || 0, typedChars)
+    const pasteCount = m.pasteCount || 0
+    const isPasted = pasteCount > 0 || effectivePastedChars > 0
+    const pasteRatio = totalChars > 0 ? Math.min(100, Math.round((effectivePastedChars / totalChars) * 100)) : 0
+
+    return {
+      totalChars,
+      typedChars,
+      keystrokes,
+      pasteCount,
+      pastedChars: effectivePastedChars,
+      isPasted,
+      pasteRatio,
+    }
   }
 
   const handleNext = () => {
@@ -50,14 +112,21 @@ export default function EssayScreen() {
       return
     }
 
-    // 1. Save to local storage
+    const compiledMetrics = {
+      1: getCompiledMetrics(1),
+      2: getCompiledMetrics(2),
+      3: getCompiledMetrics(3),
+    }
+
+    // 1. Save to local storage (auto syncs to Supabase)
     saveEssayAssignments({
       1: answers[1],
       2: answers[2],
       3: answers[3],
+      metrics: compiledMetrics,
     })
 
-    // 2. Background sync to Google Sheet
+    // 2. Background sync to Google Sheet (for secondary backup)
     if (session) {
       sendToGoogleSheet({
         type: 'essay_assignments',
@@ -66,6 +135,7 @@ export default function EssayScreen() {
         essay1: answers[1],
         essay2: answers[2],
         essay3: answers[3],
+        metrics: JSON.stringify(compiledMetrics),
       })
     }
 
@@ -135,17 +205,33 @@ export default function EssayScreen() {
           <textarea
             className="essay-input-area"
             rows={7}
-            placeholder="여기에 서술형 답변을 논리적이고 자세하게 작성해 주세요. (최소 10자 이상)"
+            placeholder="여기에 서술형 답변을 직접 타이핑하여 논리적이고 자세하게 작성해 주세요. (최소 10자 이상)"
             value={answers[activeTab]}
             onChange={(e) => handleAnswerChange(e.target.value)}
+            onKeyDown={handleKeyDown}
+            onPaste={handlePaste}
           />
           <div className="textarea-footer">
-            <span className="char-count">
-              현재 글자 수: <strong>{answers[activeTab].length}</strong>자
-              {answers[activeTab].trim().length < 10 && (
-                <span className="char-warning"> (최소 10자 이상 입력 필요)</span>
+            <div className="char-count-group">
+              <span className="char-count">
+                적힌 글자 수: <strong>{answers[activeTab].length}</strong>자
+              </span>
+              <span className="typing-stat-pill">
+                ⌨️ 직접 입력: <strong>{getCompiledMetrics(activeTab).typedChars}</strong>자
+              </span>
+              <span className="typing-stat-pill">
+                ⚡ 타수: <strong>{getCompiledMetrics(activeTab).keystrokes}</strong>회
+              </span>
+              {getCompiledMetrics(activeTab).isPasted && (
+                <span className="paste-warning-tag animate-fade-in">
+                  📋 붙여넣기 {getCompiledMetrics(activeTab).pastedChars}자 감지
+                </span>
               )}
-            </span>
+            </div>
+
+            {answers[activeTab].trim().length < 10 && (
+              <span className="char-warning"> (최소 10자 이상 입력 필요)</span>
+            )}
           </div>
         </div>
 

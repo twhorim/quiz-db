@@ -19,7 +19,34 @@ export default function FinalAssessment() {
   const [answeredCurrent, setAnsweredCurrent] = useState(false)
   const [inEssayStep, setInEssayStep] = useState(false)
   const [essayText, setEssayText] = useState('')
+  const [essayMetrics, setEssayMetrics] = useState({
+    keystrokes: 0,
+    pasteCount: 0,
+    pastedChars: 0,
+  })
   const [showResult, setShowResult] = useState(false)
+
+  // Keystroke & Paste tracking for Final Assessment Essay
+  const handleEssayKeyDown = (e) => {
+    const nonTyping = [
+      'Shift', 'Control', 'Alt', 'Meta', 'CapsLock',
+      'Tab', 'Escape', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'
+    ]
+    if (!nonTyping.includes(e.key)) {
+      setEssayMetrics((prev) => ({ ...prev, keystrokes: prev.keystrokes + 1 }))
+    }
+  }
+
+  const handleEssayPaste = (e) => {
+    const pText = e.clipboardData?.getData('text') || ''
+    if (pText.length > 0) {
+      setEssayMetrics((prev) => ({
+        ...prev,
+        pasteCount: prev.pasteCount + 1,
+        pastedChars: prev.pastedChars + pText.length,
+      }))
+    }
+  }
 
   // Retry mode for incorrect answers
   const [isRetryMode, setIsRetryMode] = useState(false)
@@ -66,12 +93,27 @@ export default function FinalAssessment() {
     const correctCount = answers.filter(Boolean).length
     const scorePercent = Math.round((correctCount / objectiveQuestions.length) * 100)
 
-    // 1. Save to local storage
+    const effectivePastedChars = Math.min(essayText.length, essayMetrics.pastedChars)
+    const typedChars = Math.max(0, essayText.length - effectivePastedChars)
+    const keystrokes = Math.max(essayMetrics.keystrokes, typedChars)
+    const isPasted = essayMetrics.pasteCount > 0 || effectivePastedChars > 0
+
+    const metricsData = {
+      totalChars: essayText.length,
+      typedChars,
+      keystrokes,
+      pasteCount: essayMetrics.pasteCount,
+      pastedChars: effectivePastedChars,
+      isPasted,
+    }
+
+    // 1. Save to local storage (auto syncs to Supabase)
     saveFinalResult({
       score: scorePercent,
       correctCount,
       totalCount: objectiveQuestions.length,
       essayAnswer: essayText,
+      essayMetrics: metricsData,
       answers,
     })
 
@@ -193,9 +235,18 @@ export default function FinalAssessment() {
             placeholder="예시: 아침에 일어나서 양치하고 세수한다(순차). 비가 오면 우산을 챙긴다(선택). 목적지까지 걷는 것을 반복한다(반복)."
             value={essayText}
             onChange={(e) => setEssayText(e.target.value)}
+            onKeyDown={handleEssayKeyDown}
+            onPaste={handleEssayPaste}
             rows={6}
           />
-          <div className="essay-char-count">{essayText.length}자 입력됨</div>
+          <div className="essay-char-count">
+            적힌 글자 수: <strong>{essayText.length}</strong>자 | 직접 입력: <strong>{Math.max(0, essayText.length - Math.min(essayText.length, essayMetrics.pastedChars))}</strong>자 | 타수: <strong>{Math.max(essayMetrics.keystrokes, Math.max(0, essayText.length - Math.min(essayText.length, essayMetrics.pastedChars)))}</strong>타
+            {essayMetrics.pasteCount > 0 && (
+              <span className="text-error font-bold" style={{ marginLeft: '10px' }}>
+                ⚠️ 붙여넣기 {Math.min(essayText.length, essayMetrics.pastedChars)}자 감지
+              </span>
+            )}
+          </div>
         </div>
 
         <div className="essay-actions">

@@ -1,4 +1,4 @@
-# 🧪 알고리즘 랩 (Algorithm Lab) `v07`
+# 🧪 알고리즘 랩 (Algorithm Lab) `v08`
 
 > **2022 개정 교육과정 중학교 정보과 '알고리즘과 프로그래밍' 단원 실감형 웹앱**  
 > 블록을 끌고, 슬라이더를 움직이며 알고리즘의 원리를 직접 체험하는 학생 참여형 학습 도구입니다.
@@ -16,22 +16,26 @@
   - **3차시**: 📦 변수 상자와 리스트 창고 (값 덮어쓰기 애니메이션 + 과일 리스트 정렬/추가/삭제)
   - **4차시**: 🚀 미로 탈출 블록 코딩 (순차·선택·반복 구조를 결합한 미로 탈출 자율 프로그램)
 - **단원 마무리 종합 평가**: 5문항 종합 퀴즈 + 서술형 과제 + **오답 다시 풀기(Retry)** 지원
-- **✍️ 별도 서술형 수행 과제 전용 메뉴 (`/#/essay`) 신설**:
+- **✍️ 별도 서술형 수행 과제 (`/#/essay`) & 🔍 타이핑 정직도 판정 엔진 (v08)**:
   - **문항 1**: 문제 분해와 일상 속 알고리즘 설계
   - **문항 2**: 순차·선택·반복 제어 구조 실생활 사례 분석
   - **문항 3**: 변수와 리스트의 차이점 및 대량 데이터 처리 효율성 논리적 서술
-  - 실시간 글자 수 카운터, 문항별 작성 가이드 및 제출 후 모범 답안 비교 기능
-- **실시간 이중 저장 시스템**:
-  1. **기기 내부(LocalStorage)**: 인터넷이 불안정해도 학생 기기에 안전하게 자동 보관
-  2. **구글 스프레드시트(Apps Script Web App)**: 학생이 제출하는 즉시 선생님의 구글 시트에 가로 1행씩 실시간 자동 수합
+  - **4대 타이핑 정직도 지표 실시간 추적**:
+    1. 📝 **적힌 글자 수**: 최종 제출된 글의 총 글자 수
+    2. ⌨️ **직접 입력한 글자 수**: 클립보드 붙여넣기를 제외하고 순수하게 손으로 직접 타이핑한 글자 수
+    3. ⚡ **타수 (키입력 횟수)**: 작성 중 발생한 유효 키 입력 이벤트 수
+    4. 📋 **복사·붙여넣기 판정**: `onPaste` 이벤트를 가로채어 붙여넣은 글자 수 및 횟수 자동 감지
+- **⚡ Supabase 클라우드 실시간 데이터베이스 (v08 주 저장소)**:
+  - 학생이 차시 학습, 단원평가, 서술형 과제를 작성·제출하는 즉시 Supabase의 `student_results` 테이블로 실시간 Upsert 동기화
+  - 인터넷 불안정 시 학생 기기 내부(`LocalStorage`) 자동 보관 및 Google Sheets 보조 백업 유지
 - **선생님 전용 결과 대시보드 (`/teacher`)**:
   - 비밀번호 **`8688`** 보안 잠금
-  - 전체 학생 제출 현황 표(Table) 한눈에 확인
-  - **구글 스프레드시트 바로가기** 및 원격 데이터 자동 로드 지원
-  - **가상 학생 3명 데이터 생성(🧪)** 버튼 지원 (서술형 답변 포함 시연 및 테스트용)
-  - **한글 엑셀 호환 CSV 파일 다운로드** 기능 (차시별 점수 + 단원평가 + 서술형 3문항 포함)
-  - 학생 상세 모달에서 차시별/단원평가/서술형 과제 답변 전문 열람
-  - 구글 시트 연동 테스트 및 테스트 데이터 초기화 기능 지원
+  - **데이터 소스 동적 표시**: `⚡ Supabase 클라우드 실시간` / `☁️ 구글 시트 연동` / `💻 이 기기 로컬`
+  - **Supabase 설정 모달 지원**: 교사 대시보드에서 Project URL, Anon Key 입력 및 연결 테스트, 테이블 생성 SQL 원클릭 복사
+  - **전체 학생 테이블**: 학번, 성명, 차시별 점수·성찰, 단원평가와 함께 **`서술형 정직도 (타수·복붙)`** 배지(`✍️ 직접 입력` vs `⚠️ 복붙 감지`) 실시간 조회
+  - **학생 상세 모달**: 서술형 1~3문항별로 적힌 글자 수, 직접 입력 글자 수, 타수, 복붙 상세 내역을 카드형태로 정밀 분석
+  - **한글 엑셀 호환 CSV 다운로드**: 15개 서술형 분석 열(문항별 답변, 적힌글자, 직접입력, 타수, 복붙상세)을 포함하여 UTF-8 BOM CSV로 즉시 내보내기
+  - **가상 학생 3명 데이터 생성(🧪)**: 정상 직접 입력 사례(김민준)와 복붙 감지 사례(이서연)를 포함한 시연 데이터 1클릭 생성
 
 ---
 
@@ -44,7 +48,41 @@
 | **3차시** | 변수와 리스트 | 단일 값을 덮어쓰는 변수 상자 & 여러 값을 순서대로 담는 리스트 창고 |
 | **4차시** | 간단한 프로그램 만들기 | 제어 구조와 변수를 결합하여 미로를 탈출하는 블록 코딩 조립 및 주행 |
 | **마무리** | 단원 종합 평가 | 객관식/OX/단답 5문항 + 일상 속 구조 적용 서술형 1문항 |
-| **과제** | ✍️ 서술형 수행 과제 | 문제분해·제어구조·변수리스트 3대 핵심 성취기준 서술형 평가 (전용 메뉴) |
+| **과제** | ✍️ 서술형 수행 과제 | 문제분해·제어구조·변수리스트 3대 핵심 성취기준 + 타이핑 정직도 판정 |
+
+---
+
+## ⚡ Supabase 클라우드 데이터베이스 설정
+
+선생님의 Supabase 무료 프로젝트와 연결하면 학생 전체의 학습 결과와 서술형 타이핑 정직도 데이터가 실시간으로 수합됩니다.
+
+### 1. 테이블 생성 SQL (Supabase SQL Editor에서 실행)
+
+```sql
+-- 학생 학습 결과 및 서술형 타이핑 정직도 테이블
+CREATE TABLE IF NOT EXISTS public.student_results (
+  student_key TEXT PRIMARY KEY,
+  student_id TEXT NOT NULL,
+  student_name TEXT NOT NULL,
+  lesson_1 JSONB,
+  lesson_2 JSONB,
+  lesson_3 JSONB,
+  lesson_4 JSONB,
+  final_assessment JSONB,
+  essay_assignments JSONB,
+  updated_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- RLS 익명 접근 허용 정책 (학생 간편 로그인 지원)
+ALTER TABLE public.student_results ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "Allow public read" ON public.student_results FOR SELECT USING (true);
+CREATE POLICY "Allow public insert" ON public.student_results FOR INSERT WITH CHECK (true);
+CREATE POLICY "Allow public update" ON public.student_results FOR UPDATE USING (true) WITH CHECK (true);
+```
+
+### 2. URL 및 Anon Key 설정 방법 (택 1)
+- **방법 A (UI 간편 설정)**: 교사 대시보드(`/#/teacher`, 암호 `8688`) 접속 ➔ **[⚡ Supabase DB 연결 설정]** 버튼 클릭 ➔ URL과 Anon Key 입력 후 저장
+- **방법 B (환경 변수 또는 코드)**: `.env` 또는 `src/config.js`에 `supabaseUrl`과 `supabaseAnonKey` 입력
 
 ---
 
@@ -55,19 +93,6 @@
   - 또는 좌측 사이드바 하단의 **[🔒 선생님 결과 확인]** 링크 클릭
   - URL 직접 접속: `/#/teacher`
 - **관리자 비밀번호**: **`8688`**
-
----
-
-## 📊 구글 스프레드시트 연동 설정
-
-선생님의 구글 시트와 연동하려면 `src/config.js` 파일에 Apps Script 웹 앱 배포 URL을 입력합니다:
-
-```javascript
-// src/config.js
-export const config = {
-  googleSheetUrl: 'https://script.google.com/macros/s/AKfycb.../exec',
-};
-```
 
 ---
 
@@ -89,7 +114,8 @@ npm run build
 ## 🛠️ 기술 스택
 
 - **Frontend**: React 19, Vite, React Router DOM (HashRouter)
+- **Cloud Database**: Supabase (`@supabase/supabase-js`, PostgreSQL REST/Realtime)
 - **Drag & Drop**: `@dnd-kit/core`, `@dnd-kit/sortable`
 - **Styling**: Pure CSS Design System (CSS Custom Properties)
 - **Deployment**: GitHub (`Parkhorim/com-quiz2`), Vercel
-- **Cloud Sync**: Serverless Google Apps Script Web App
+- **Secondary Backup**: Serverless Google Apps Script Web App

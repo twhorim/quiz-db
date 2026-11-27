@@ -4,9 +4,17 @@
 
 export const config = {
   // 앱 배포 확인용 버전
-  appVersion: 'v07',
+  appVersion: 'v08',
 
-  // 구글 Apps Script 웹 앱 배포 URL (데이터 수합 및 대시보드 조회)
+  // Supabase 클라우드 데이터베이스 설정 (진행 결과 실시간 저장 및 교사 대시보드 조회)
+  supabaseUrl:
+    import.meta.env.VITE_SUPABASE_URL ||
+    '',
+  supabaseAnonKey:
+    import.meta.env.VITE_SUPABASE_ANON_KEY ||
+    '',
+
+  // 구글 Apps Script 웹 앱 배포 URL (데이터 수합 및 하위 호환)
   googleSheetUrl:
     import.meta.env.VITE_GOOGLE_SHEET_URL ||
     'https://script.google.com/macros/s/AKfycbxZ3jUm7l6wXvLRk8yLDA_pF84wdotZiS6C804X75inlrqd3Gbn_bYDqgfeLvRUR10lcw/exec',

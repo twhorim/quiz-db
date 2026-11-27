@@ -2,6 +2,15 @@ import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { getAllStudentsData, clearAllStudentsData, seedSampleData } from '../../utils/storage'
 import { sendToGoogleSheet } from '../../utils/sheetService'
+import {
+  fetchStudentsFromSupabase,
+  testSupabaseConnection,
+  SUPABASE_SQL_SCHEMA
+} from '../../utils/supabaseService'
+import {
+  getSupabaseCredentials,
+  isSupabaseConfigured
+} from '../../utils/supabaseClient'
 import { config } from '../../config'
 import './TeacherDashboard.css'
 
@@ -16,23 +25,43 @@ export default function TeacherDashboard() {
   const [pinError, setPinError] = useState('')
 
   const [students, setStudents] = useState([])
-  const [dataSource, setDataSource] = useState('local') // 'sheet' | 'local'
+  const [dataSource, setDataSource] = useState('local') // 'supabase' | 'sheet' | 'local'
   const [isLoading, setIsLoading] = useState(false)
   const [selectedStudent, setSelectedStudent] = useState(null)
   const [syncStatus, setSyncStatus] = useState(null)
+
+  // Supabase Settings Modal State
+  const [showSupabaseModal, setShowSupabaseModal] = useState(false)
+  const [supabaseUrlInput, setSupabaseUrlInput] = useState(getSupabaseCredentials().url)
+  const [supabaseKeyInput, setSupabaseKeyInput] = useState(getSupabaseCredentials().key)
+  const [supabaseTestMsg, setSupabaseTestMsg] = useState(null)
+  const [isTestingSupabase, setIsTestingSupabase] = useState(false)
+  const [copiedSql, setCopiedSql] = useState(false)
 
   // Direct spreadsheet view URL
   const [sheetViewUrl, setSheetViewUrl] = useState(
     localStorage.getItem('teacher_custom_sheet_url') || config.spreadsheetViewUrl || 'https://sheets.google.com'
   )
 
-  // Load students data: tries Google Sheet first, falls back to LocalStorage
+  // Load students data: tries Supabase first, then Google Sheet, falls back to LocalStorage
   const loadData = async () => {
     setIsLoading(true)
-    let sheetDataLoaded = false
+    let dataLoaded = false
 
-    // 1. Try to fetch from Google Sheet Web App (doGet)
-    if (config.googleSheetUrl) {
+    // 1. Try to fetch from Supabase
+    try {
+      const supabaseData = await fetchStudentsFromSupabase()
+      if (Array.isArray(supabaseData) && supabaseData.length > 0) {
+        setStudents(supabaseData)
+        setDataSource('supabase')
+        dataLoaded = true
+      }
+    } catch (err) {
+      console.warn('Supabase fetch error:', err)
+    }
+
+    // 2. Try to fetch from Google Sheet Web App (doGet) if Supabase returned nothing
+    if (!dataLoaded && config.googleSheetUrl) {
       try {
         const res = await fetch(config.googleSheetUrl, { method: 'GET' })
         if (res.ok) {
@@ -40,7 +69,7 @@ export default function TeacherDashboard() {
           if (json.result === 'success' && Array.isArray(json.data) && json.data.length > 0) {
             setStudents(json.data)
             setDataSource('sheet')
-            sheetDataLoaded = true
+            dataLoaded = true
           }
         }
       } catch (err) {
@@ -48,8 +77,8 @@ export default function TeacherDashboard() {
       }
     }
 
-    // 2. If no data from sheet, load from this device's LocalStorage
-    if (!sheetDataLoaded) {
+    // 3. Fallback to LocalStorage on this device
+    if (!dataLoaded) {
       const list = getAllStudentsData()
       setStudents(list)
       setDataSource('local')
@@ -96,6 +125,33 @@ export default function TeacherDashboard() {
     }
   }
 
+  // Supabase Modal actions
+  const handleSaveSupabaseConfig = () => {
+    localStorage.setItem('teacher_supabase_url', supabaseUrlInput.trim())
+    localStorage.setItem('teacher_supabase_key', supabaseKeyInput.trim())
+    alert('Supabase 클라우드 설정이 저장되었습니다! 데이터를 다시 로드합니다.')
+    loadData()
+  }
+
+  const handleTestSupabase = async () => {
+    setIsTestingSupabase(true)
+    setSupabaseTestMsg(null)
+    localStorage.setItem('teacher_supabase_url', supabaseUrlInput.trim())
+    localStorage.setItem('teacher_supabase_key', supabaseKeyInput.trim())
+    const res = await testSupabaseConnection()
+    setSupabaseTestMsg(res)
+    setIsTestingSupabase(false)
+    if (res.success) {
+      loadData()
+    }
+  }
+
+  const handleCopySql = () => {
+    navigator.clipboard.writeText(SUPABASE_SQL_SCHEMA)
+    setCopiedSql(true)
+    setTimeout(() => setCopiedSql(false), 3000)
+  }
+
   // Clear all data
   const handleClearAll = () => {
     if (window.confirm('이 기기에 저장된 모든 학생 기록을 초기화하시겠습니까?')) {
@@ -109,7 +165,7 @@ export default function TeacherDashboard() {
   const handleSeedSamples = () => {
     seedSampleData()
     loadData()
-    alert('가상 학생 3명(김민준, 이서연, 홍길동)의 학습 데이터가 생성되었습니다!')
+    alert('가상 학생 3명(김민준, 이서연, 홍길동)의 학습 및 서술형 타이핑 정직도 데이터가 생성되었습니다!')
   }
 
   // Test Google Sheet connection
@@ -162,8 +218,20 @@ export default function TeacherDashboard() {
       '단원평가 점수',
       '단원평가 서술형답변',
       '서술형1(문제분해)',
+      '서술형1 적힌글자수',
+      '서술형1 직접입력',
+      '서술형1 타수',
+      '서술형1 복붙여부',
       '서술형2(제어구조)',
+      '서술형2 적힌글자수',
+      '서술형2 직접입력',
+      '서술형2 타수',
+      '서술형2 복붙여부',
       '서술형3(변수·리스트)',
+      '서술형3 적힌글자수',
+      '서술형3 직접입력',
+      '서술형3 타수',
+      '서술형3 복붙여부',
     ]
 
     const getLightText = (level) => {
@@ -180,9 +248,29 @@ export default function TeacherDashboard() {
       const l4 = s.lessons?.[4] || {}
       const final = s.finalAssessment || {}
       const essays = s.essayAssignments || {}
-      const e1 = essays[1] || essays.essay1 || ''
-      const e2 = essays[2] || essays.essay2 || ''
-      const e3 = essays[3] || essays.essay3 || ''
+      const metrics = essays.metrics || {}
+
+      const getMetricsCols = (qId) => {
+        const text = essays[qId] || essays[`essay${qId}`] || ''
+        const m = metrics[qId] || {}
+        const total = m.totalChars !== undefined ? m.totalChars : text.length
+        const typed = m.typedChars !== undefined ? m.typedChars : text.length
+        const keys = m.keystrokes !== undefined ? m.keystrokes : text.length
+        const isPaste = m.isPasted || (m.pasteCount > 0) || (m.pastedChars && m.pastedChars >= 10)
+        const pasteStatus = isPaste
+          ? `복붙감지(${m.pastedChars || 0}자/${m.pasteCount || 1}회)`
+          : text.length > 0
+          ? '정상직접입력(100%)'
+          : '-'
+
+        return [
+          `"${text.replace(/"/g, '""')}"`,
+          `${total}자`,
+          `${typed}자`,
+          `${keys}타`,
+          `"${pasteStatus}"`,
+        ]
+      }
 
       return [
         s.studentId,
@@ -201,9 +289,9 @@ export default function TeacherDashboard() {
         `"${(l4.reflection || '').replace(/"/g, '""')}"`,
         final.score !== null && final.score !== undefined ? `${final.score}점` : '-',
         `"${(final.essayAnswer || '').replace(/"/g, '""')}"`,
-        `"${e1.replace(/"/g, '""')}"`,
-        `"${e2.replace(/"/g, '""')}"`,
-        `"${e3.replace(/"/g, '""')}"`,
+        ...getMetricsCols(1),
+        ...getMetricsCols(2),
+        ...getMetricsCols(3),
       ]
     })
 
@@ -276,7 +364,11 @@ export default function TeacherDashboard() {
           <div className="stat-pill">
             <span className="stat-label">데이터 소스</span>
             <span className="stat-val font-bold text-primary">
-              {dataSource === 'sheet' ? '☁️ 구글 시트 실시간 연동' : '💻 이 기기 로컬 저장소'}
+              {dataSource === 'supabase'
+                ? '⚡ Supabase 클라우드 실시간'
+                : dataSource === 'sheet'
+                ? '☁️ 구글 시트 연동'
+                : '💻 이 기기 로컬'}
             </span>
           </div>
 
@@ -289,22 +381,30 @@ export default function TeacherDashboard() {
       {/* Action Toolbar */}
       <div className="td-toolbar card">
         <div className="toolbar-left">
+          {/* Supabase Config Button */}
+          <button
+            className={`btn ${isSupabaseConfigured() ? 'btn-outline' : 'btn-accent'}`}
+            onClick={() => setShowSupabaseModal(true)}
+          >
+            ⚡ Supabase DB {isSupabaseConfigured() ? '연결됨 (설정)' : '연결 설정'}
+          </button>
+
           {/* Direct Link to Google Spreadsheet */}
           <div className="sheet-open-group">
             <a
               href={sheetViewUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="btn btn-accent btn-sheet-link"
+              className="btn btn-outline btn-sheet-link"
             >
-              📊 구글 스프레드시트 열기 ↗
+              📊 구글 시트 ↗
             </a>
             <button
               className="btn btn-ghost btn-sm"
               onClick={handleEditSheetUrl}
               title="내 구글 시트 주소 직접 입력"
             >
-              ⚙️ 주소설정
+              ⚙️
             </button>
           </div>
 
@@ -315,12 +415,12 @@ export default function TeacherDashboard() {
             {isLoading ? '불러오는 중...' : '🔄 새로고침'}
           </button>
           <button className="btn btn-outline" onClick={handleTestSync} disabled={syncStatus === 'sending'}>
-            🚀 구글 시트 연결 테스트
+            🚀 구글 시트 테스트
           </button>
 
           {syncStatus === 'sending' && <span className="sync-msg text-info">전송 중...</span>}
-          {syncStatus === 'success' && <span className="sync-msg text-success">✅ 시트 전송 성공! (시트 확인)</span>}
-          {syncStatus === 'fail' && <span className="sync-msg text-error">❌ 전송 실패 (URL 확인)</span>}
+          {syncStatus === 'success' && <span className="sync-msg text-success">✅ 시트 전송 성공!</span>}
+          {syncStatus === 'fail' && <span className="sync-msg text-error">❌ 시트 전송 실패</span>}
         </div>
 
         <div className="toolbar-right">
@@ -373,7 +473,7 @@ export default function TeacherDashboard() {
                   <th>3차시 (변수·리스트)</th>
                   <th>4차시 (프로그램)</th>
                   <th>단원평가 점수</th>
-                  <th>서술형 답변</th>
+                  <th>서술형 정직도 (타수·복붙)</th>
                   <th>상세</th>
                 </tr>
               </thead>
@@ -410,6 +510,41 @@ export default function TeacherDashboard() {
                     )
                   }
 
+                  const renderEssayBadge = () => {
+                    const essays = s.essayAssignments || {}
+                    const metrics = essays.metrics || {}
+                    const hasAny = Boolean(essays[1] || essays[2] || essays[3] || essays.essay1)
+                    if (!hasAny) {
+                      if (final && final.essayAnswer) {
+                        return (
+                          <span className="essay-snippet" title={final.essayAnswer}>
+                            단원평가: {final.essayAnswer.slice(0, 15)}...
+                          </span>
+                        )
+                      }
+                      return <span className="text-muted">-</span>
+                    }
+
+                    const anyPasted = [1, 2, 3].some((qId) => {
+                      const m = metrics[qId]
+                      return m && (m.isPasted || m.pasteCount > 0 || (m.pastedChars && m.pastedChars >= 10))
+                    })
+
+                    if (anyPasted) {
+                      return (
+                        <span className="badge badge-warning font-bold" title="서술형 작성 중 클립보드 붙여넣기가 감지되었습니다">
+                          ⚠️ 복붙 감지
+                        </span>
+                      )
+                    }
+
+                    return (
+                      <span className="badge badge-success font-bold" title="3문항 모두 학생 본인이 직접 타이핑하였습니다">
+                        ✍️ 직접 입력
+                      </span>
+                    )
+                  }
+
                   return (
                     <tr key={`${s.studentId}-${s.name}`}>
                       <td className="font-bold">{s.studentId}</td>
@@ -426,17 +561,7 @@ export default function TeacherDashboard() {
                         )}
                       </td>
                       <td>
-                        {s.essayAssignments && (s.essayAssignments[1] || s.essayAssignments.essay1) ? (
-                          <span className="badge badge-success font-bold" title="서술형 3문항 완료">
-                            ✍️ 서술형 완료
-                          </span>
-                        ) : final && final.essayAnswer ? (
-                          <span className="essay-snippet" title={final.essayAnswer}>
-                            {final.essayAnswer.slice(0, 20)}...
-                          </span>
-                        ) : (
-                          <span className="text-muted">-</span>
-                        )}
+                        {renderEssayBadge()}
                       </td>
                       <td>
                         <button
@@ -507,35 +632,76 @@ export default function TeacherDashboard() {
                 </div>
               </div>
 
-              {/* Essay Assignments (3 Questions) */}
+              {/* Essay Assignments (3 Questions) with Typing Analytics */}
               <div className="detail-section mt-md">
-                <h3>✍️ 서술형 수행 과제 (3문항)</h3>
+                <h3>✍️ 서술형 수행 과제 (3문항) 및 입력 정직도 분석</h3>
                 {selectedStudent.essayAssignments && (selectedStudent.essayAssignments[1] || selectedStudent.essayAssignments.essay1) ? (
                   <div className="essay-detail-list">
-                    <div className="essay-detail-item card">
-                      <div className="essay-item-title font-bold">Q1. 문제 분해와 알고리즘 설계</div>
-                      <div className="essay-item-body">
-                        {selectedStudent.essayAssignments[1] || selectedStudent.essayAssignments.essay1 || '(미작성)'}
-                      </div>
-                    </div>
-                    <div className="essay-detail-item card mt-xs">
-                      <div className="essay-item-title font-bold">Q2. 제어 구조(순차·선택·반복) 분석</div>
-                      <div className="essay-item-body">
-                        {selectedStudent.essayAssignments[2] || selectedStudent.essayAssignments.essay2 || '(미작성)'}
-                      </div>
-                    </div>
-                    <div className="essay-detail-item card mt-xs">
-                      <div className="essay-item-title font-bold">Q3. 변수와 리스트의 차이점 및 필요성</div>
-                      <div className="essay-item-body">
-                        {selectedStudent.essayAssignments[3] || selectedStudent.essayAssignments.essay3 || '(미작성)'}
-                      </div>
-                    </div>
+                    {[
+                      { id: 1, title: 'Q1. 문제 분해와 알고리즘 설계' },
+                      { id: 2, title: 'Q2. 제어 구조(순차·선택·반복) 분석' },
+                      { id: 3, title: 'Q3. 변수와 리스트의 차이점 및 필요성' },
+                    ].map((item) => {
+                      const ansText =
+                        selectedStudent.essayAssignments[item.id] ||
+                        selectedStudent.essayAssignments[`essay${item.id}`] ||
+                        ''
+                      const m = selectedStudent.essayAssignments.metrics?.[item.id] || {}
+                      const total = m.totalChars !== undefined ? m.totalChars : ansText.length
+                      const typed = m.typedChars !== undefined ? m.typedChars : ansText.length
+                      const keys = m.keystrokes !== undefined ? m.keystrokes : ansText.length
+                      const isPasted = m.isPasted || (m.pasteCount > 0) || (m.pastedChars && m.pastedChars >= 10)
+                      const pastedChars = m.pastedChars || 0
+                      const pasteCount = m.pasteCount || 0
+
+                      return (
+                        <div key={item.id} className="essay-detail-item card mt-xs">
+                          <div className="essay-item-title-row">
+                            <span className="essay-item-title font-bold">{item.title}</span>
+                            {isPasted ? (
+                              <span className="badge badge-warning font-bold">⚠️ 복사·붙여넣기 감지됨</span>
+                            ) : (
+                              <span className="badge badge-success font-bold">✅ 100% 직접 입력</span>
+                            )}
+                          </div>
+
+                          {/* Typing Analytics Strip */}
+                          <div className="essay-metrics-strip">
+                            <div className="metric-chip">
+                              <span className="chip-label">📝 적힌 글자 수</span>
+                              <span className="chip-val">{total}자</span>
+                            </div>
+                            <div className="metric-chip">
+                              <span className="chip-label">⌨️ 직접 입력</span>
+                              <span className="chip-val">{typed}자</span>
+                            </div>
+                            <div className="metric-chip">
+                              <span className="chip-label">⚡ 타수 (키입력)</span>
+                              <span className="chip-val">{keys}타</span>
+                            </div>
+                            <div className={`metric-chip ${isPasted ? 'chip-alert' : 'chip-clean'}`}>
+                              <span className="chip-label">📋 복붙 판정</span>
+                              <span className="chip-val">
+                                {isPasted
+                                  ? `⚠️ 붙여넣기 ${pastedChars}자 (${pasteCount}회)`
+                                  : '✅ 직접 타이핑'}
+                              </span>
+                            </div>
+                          </div>
+
+                          <div className="essay-item-body mt-xs">
+                            {ansText || '(미작성)'}
+                          </div>
+                        </div>
+                      )
+                    })}
                   </div>
                 ) : (
                   <p className="text-muted">아직 서술형 과제를 제출하지 않았습니다.</p>
                 )}
               </div>
 
+              {/* Final Assessment Detail */}
               <div className="detail-section mt-md">
                 <h3>🏆 단원 마무리 평가</h3>
                 {selectedStudent.finalAssessment ? (
@@ -546,9 +712,35 @@ export default function TeacherDashboard() {
                         {selectedStudent.finalAssessment.score}점
                       </strong>
                     </div>
+
                     <div className="detail-row-col mt-sm">
-                      <span>서술형 과제 답변:</span>
-                      <div className="essay-full-text">
+                      <div className="essay-item-title-row">
+                        <span className="font-bold">단원평가 서술형 답변:</span>
+                        {selectedStudent.finalAssessment.essayMetrics?.isPasted ? (
+                          <span className="badge badge-warning font-bold">⚠️ 붙여넣기 감지</span>
+                        ) : selectedStudent.finalAssessment.essayMetrics ? (
+                          <span className="badge badge-success font-bold">✅ 직접 입력</span>
+                        ) : null}
+                      </div>
+
+                      {selectedStudent.finalAssessment.essayMetrics && (
+                        <div className="essay-metrics-strip mt-xs">
+                          <div className="metric-chip">
+                            <span className="chip-label">📝 적힌 글자</span>
+                            <span className="chip-val">{selectedStudent.finalAssessment.essayMetrics.totalChars}자</span>
+                          </div>
+                          <div className="metric-chip">
+                            <span className="chip-label">⌨️ 직접 입력</span>
+                            <span className="chip-val">{selectedStudent.finalAssessment.essayMetrics.typedChars}자</span>
+                          </div>
+                          <div className="metric-chip">
+                            <span className="chip-label">⚡ 타수</span>
+                            <span className="chip-val">{selectedStudent.finalAssessment.essayMetrics.keystrokes}타</span>
+                          </div>
+                        </div>
+                      )}
+
+                      <div className="essay-full-text mt-xs">
                         {selectedStudent.finalAssessment.essayAnswer || '(미작성)'}
                       </div>
                     </div>
@@ -562,6 +754,84 @@ export default function TeacherDashboard() {
             <div className="modal-footer">
               <button className="btn btn-primary" onClick={() => setSelectedStudent(null)}>
                 닫기
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Supabase Settings Modal */}
+      {showSupabaseModal && (
+        <div className="modal-backdrop animate-fade-in" onClick={() => setShowSupabaseModal(false)}>
+          <div className="card supabase-settings-modal animate-scale-in" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-header">
+              <h2>⚡ Supabase 클라우드 데이터베이스 설정</h2>
+              <button className="modal-close-btn" onClick={() => setShowSupabaseModal(false)}>✕</button>
+            </div>
+
+            <div className="modal-body">
+              <p className="modal-desc">
+                선생님의 Supabase 프로젝트와 연동하면 학생들의 학습 결과가 실시간으로 안전하게 클라우드 DB에 동기화됩니다.
+              </p>
+
+              <div className="form-group mt-sm">
+                <label className="font-bold">1. Supabase Project URL</label>
+                <input
+                  type="text"
+                  className="form-input"
+                  placeholder="https://your-project.supabase.co"
+                  value={supabaseUrlInput}
+                  onChange={(e) => setSupabaseUrlInput(e.target.value)}
+                />
+              </div>
+
+              <div className="form-group mt-sm">
+                <label className="font-bold">2. Supabase Anon Public Key</label>
+                <input
+                  type="password"
+                  className="form-input"
+                  placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+                  value={supabaseKeyInput}
+                  onChange={(e) => setSupabaseKeyInput(e.target.value)}
+                />
+              </div>
+
+              {supabaseTestMsg && (
+                <div className={`supabase-test-feedback animate-fade-in mt-sm ${supabaseTestMsg.success ? 'feedback-success' : 'feedback-error'}`}>
+                  {supabaseTestMsg.message}
+                </div>
+              )}
+
+              <div className="sql-guide-box mt-md">
+                <div className="sql-guide-header">
+                  <span className="font-bold">3. Supabase 테이블 생성 SQL</span>
+                  <button className="btn btn-sm btn-outline" onClick={handleCopySql}>
+                    {copiedSql ? '✅ 복사 완료!' : '📋 SQL 복사하기'}
+                  </button>
+                </div>
+                <p className="sql-guide-hint">
+                  Supabase 대시보드의 <strong>SQL Editor</strong>에 붙여넣고 [Run]을 누르면 필요한 테이블(`student_results`)이 자동으로 생성됩니다.
+                </p>
+                <pre className="sql-code-block">{SUPABASE_SQL_SCHEMA}</pre>
+              </div>
+            </div>
+
+            <div className="modal-footer">
+              <button
+                className="btn btn-outline"
+                onClick={handleTestSupabase}
+                disabled={isTestingSupabase}
+              >
+                {isTestingSupabase ? '테스트 중...' : '🔍 연결 테스트'}
+              </button>
+              <button
+                className="btn btn-primary"
+                onClick={() => {
+                  handleSaveSupabaseConfig()
+                  setShowSupabaseModal(false)
+                }}
+              >
+                💾 설정 저장하고 닫기
               </button>
             </div>
           </div>
